@@ -4,7 +4,7 @@
 
 const wcmatch = require("./vendor/wildcard-match");
 
-const cache = new Map();
+const cache = new Map();``
 
 function compile(pattern) {
   let isMatch = cache.get(pattern);

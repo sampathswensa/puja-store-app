@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Header, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -88,6 +88,10 @@ class Product(BaseModel):
     festival: Optional[str] = None  # "diwali" | "navratri" | "holi" | None
     bundle_items: List[str] = []  # product names included
     tags: List[str] = []
+    # Pre-order fields
+    is_preorder: bool = False
+    preorder_discount_percent: int = 0  # extra discount when pre-ordering
+    available_from: Optional[str] = None  # ISO date when ships
 
 
 class ProductIn(BaseModel):
@@ -370,6 +374,7 @@ async def list_products(
     featured: Optional[bool] = None,
     festival: Optional[str] = None,
     bundle: Optional[bool] = None,
+    preorder: Optional[bool] = None,
     sort: Optional[str] = None,
 ):
     query: dict = {}
@@ -385,6 +390,8 @@ async def list_products(
         query["festival"] = festival
     if bundle is True:
         query["is_bundle"] = True
+    if preorder is True:
+        query["is_preorder"] = True
     if q:
         query["$or"] = [
             {"name": {"$regex": q, "$options": "i"}},
@@ -704,6 +711,50 @@ async def get_order(order_id: str, user=Depends(get_current_user)):
 @api.get("/")
 async def root():
     return {"message": "Divine Puja Store API"}
+
+
+# ---------- Voice Search (Whisper STT) ----------
+@api.post("/voice/transcribe")
+async def voice_transcribe(audio: UploadFile = File(...), language: Optional[str] = Form(None)):
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Voice service unavailable")
+    # Validate basic extension
+    name = (audio.filename or "audio.m4a").lower()
+    ext = name.rsplit(".", 1)[-1] if "." in name else "m4a"
+    allowed = {"mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm"}
+    if ext not in allowed:
+        ext = "m4a"
+    # Save to temp file (litellm needs a real file)
+    import tempfile
+
+    data = await audio.read()
+    if len(data) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio too large (max 25MB)")
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=f".{ext}")
+    tmp.write(data)
+    tmp.flush()
+    tmp.close()
+    try:
+        from emergentintegrations.llm.openai.speech_to_text import OpenAISpeechToText
+        stt = OpenAISpeechToText(api_key=api_key)
+        with open(tmp.name, "rb") as fp:
+            resp = await stt.transcribe(file=fp, model="whisper-1", response_format="json", language=language or None)
+        # litellm returns object with .text or dict
+        text = None
+        if hasattr(resp, "text"):
+            text = resp.text
+        elif isinstance(resp, dict):
+            text = resp.get("text")
+        return {"text": (text or "").strip()}
+    except Exception as e:
+        logger.warning(f"Voice transcribe failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Transcription failed: {e}")
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except Exception:
+            pass
 
 
 # ---------- Reviews ----------
@@ -1180,10 +1231,14 @@ async def seed_data():
         await db.products.insert_many(SEED_PRODUCTS)
         logger.info("Seeded products")
     else:
-        # Patch existing products without bundle/festival fields, and add new seed products
+        # Patch existing products without bundle/festival/preorder fields, and add new seed products
         await db.products.update_many(
             {"is_bundle": {"$exists": False}},
             {"$set": {"is_bundle": False, "festival": None, "bundle_items": []}},
+        )
+        await db.products.update_many(
+            {"is_preorder": {"$exists": False}},
+            {"$set": {"is_preorder": False, "preorder_discount_percent": 0, "available_from": None}},
         )
         existing_ids = {p["id"] async for p in db.products.find({}, {"id": 1})}
         for sp in SEED_PRODUCTS:
@@ -1199,6 +1254,18 @@ async def seed_data():
                         "bundle_items": sp.get("bundle_items", []),
                     }},
                 )
+        # Mark Diwali + Navratri kits as pre-order with extra discount
+        from datetime import datetime as _dt, timedelta as _td
+        diwali_date = (_dt.now(timezone.utc) + _td(days=90)).date().isoformat()
+        navratri_date = (_dt.now(timezone.utc) + _td(days=45)).date().isoformat()
+        await db.products.update_one(
+            {"id": "prod-11"},
+            {"$set": {"is_preorder": True, "preorder_discount_percent": 25, "available_from": diwali_date}},
+        )
+        await db.products.update_one(
+            {"id": "prod-17"},
+            {"$set": {"is_preorder": True, "preorder_discount_percent": 30, "available_from": navratri_date}},
+        )
     if await db.quotes.count_documents({}) == 0:
         await db.quotes.insert_many(SEED_QUOTES)
         logger.info("Seeded quotes")
