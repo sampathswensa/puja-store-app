@@ -20,6 +20,7 @@ export default function Profile() {
   const [user, setUser] = useState<any>(null);
   const [orderCount, setOrderCount] = useState(0);
   const [wishCount, setWishCount] = useState(0);
+  const [loyalty, setLoyalty] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [authed, setAuthed] = useState<boolean | null>(null);
 
@@ -34,9 +35,14 @@ export default function Profile() {
     try {
       const u = await getStoredUser();
       setUser(u);
-      const [orders, wish] = await Promise.all([api.orders(), api.wishlist()]);
+      const [orders, wish, loy] = await Promise.all([
+        api.orders(),
+        api.wishlist(),
+        api.loyalty().catch(() => null),
+      ]);
       setOrderCount(orders.length);
       setWishCount(wish.length);
+      setLoyalty(loy);
     } catch (e) {
       console.warn(e);
     } finally {
@@ -93,6 +99,22 @@ export default function Profile() {
       </LinearGradient>
 
       <View style={styles.menu}>
+        {user?.is_admin && (
+          <MenuItem icon="shield-checkmark" label="Admin Panel" onPress={() => router.push("/admin")} tid="profile-admin" />
+        )}
+        {loyalty && (
+          <View style={styles.loyaltyCard} testID="loyalty-card">
+            <View style={{ flex: 1 }}>
+              <Text style={styles.loyaltyTier}>{loyalty.tier}</Text>
+              <Text style={styles.loyaltyPts}>{loyalty.points} loyalty points</Text>
+              <Text style={styles.loyaltyHint}>Earn 1 pt per ₹10 spent · 100 pts = ₹50 off</Text>
+            </View>
+            <View style={styles.refBox}>
+              <Text style={styles.refLabel}>YOUR REFERRAL</Text>
+              <Text style={styles.refCode}>{loyalty.referral_code}</Text>
+            </View>
+          </View>
+        )}
         <MenuItem icon="receipt" label="My Orders" onPress={() => router.push("/orders")} tid="profile-orders" />
         <MenuItem icon="heart" label="Wishlist" onPress={() => router.push("/wishlist")} tid="profile-wishlist" />
         <MenuItem icon="location" label="Saved Addresses" onPress={() => router.push("/addresses")} tid="profile-addresses" />
@@ -142,4 +164,11 @@ const styles = StyleSheet.create({
   iconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: "rgba(255,153,51,0.12)", alignItems: "center", justifyContent: "center" },
   itemLabel: { flex: 1, fontSize: 15, color: theme.color.onSurface, fontWeight: "600" },
   version: { textAlign: "center", color: theme.color.muted, fontSize: 11 },
+  loyaltyCard: { flexDirection: "row", padding: 16, borderRadius: 14, backgroundColor: theme.color.brandSecondary, gap: 12, alignItems: "center" },
+  loyaltyTier: { color: theme.color.brandTertiary, fontSize: 13, fontWeight: "800", letterSpacing: 1 },
+  loyaltyPts: { color: "#fff", fontSize: 18, fontWeight: "700", marginTop: 4 },
+  loyaltyHint: { color: "rgba(255,255,255,0.75)", fontSize: 10, marginTop: 4 },
+  refBox: { alignItems: "center", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: theme.color.brandTertiary },
+  refLabel: { color: theme.color.brandTertiary, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
+  refCode: { color: "#fff", fontSize: 13, fontWeight: "800", marginTop: 2 },
 });

@@ -81,4 +81,30 @@ export const api = {
   checkout: (b: any) => request("/checkout", { method: "POST", body: b, auth: true }),
   orders: () => request("/orders", { auth: true }),
   order: (id: string) => request(`/orders/${id}`, { auth: true }),
+  invoiceUrl: async (id: string) => {
+    const t = await getToken();
+    return { url: `${BASE}/api/orders/${id}/invoice`, token: t };
+  },
+  // Reviews
+  reviews: (productId: string) => request(`/products/${productId}/reviews`),
+  addReview: (productId: string, body: { rating: number; comment: string }) =>
+    request(`/products/${productId}/reviews`, { method: "POST", body, auth: true }),
+  // Loyalty
+  loyalty: () => request("/loyalty", { auth: true }),
+  // Google Auth
+  googleAuth: (session_token: string) =>
+    request("/auth/google", { method: "POST", body: { session_token } }),
+  // Admin
+  adminStats: () => request("/admin/stats", { auth: true }),
+  adminOrders: () => request("/admin/orders", { auth: true }),
+  adminUpdateOrder: (id: string, status: string) =>
+    request(`/admin/orders/${id}/status`, { method: "PUT", body: { status }, auth: true }),
+  adminCreateProduct: (b: any) =>
+    request("/admin/products", { method: "POST", body: b, auth: true }),
+  adminUpdateProduct: (id: string, b: any) =>
+    request(`/admin/products/${id}`, { method: "PUT", body: b, auth: true }),
+  adminDeleteProduct: (id: string) =>
+    request(`/admin/products/${id}`, { method: "DELETE", auth: true }),
+  adminAddQuote: (text: string, author: string) =>
+    request("/admin/quotes", { method: "POST", body: { text, author }, auth: true }),
 };

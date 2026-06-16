@@ -25,6 +25,7 @@ export default function Home() {
   const [cats, setCats] = useState<any[]>([]);
   const [trending, setTrending] = useState<any[]>([]);
   const [best, setBest] = useState<any[]>([]);
+  const [bundles, setBundles] = useState<any[]>([]);
   const [deities, setDeities] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,12 +33,13 @@ export default function Home() {
 
   const load = useCallback(async () => {
     try {
-      const [u, q, c, t, b, d, v] = await Promise.all([
+      const [u, q, c, t, b, bun, d, v] = await Promise.all([
         getStoredUser(),
         api.quoteOfDay(),
         api.categories(),
         api.products({ trending: true }),
         api.products({ best_seller: true }),
+        api.products({ bundle: true }),
         api.deities(),
         api.videos(),
       ]);
@@ -46,6 +48,7 @@ export default function Home() {
       setCats(c);
       setTrending(t);
       setBest(b);
+      setBundles(bun);
       setDeities(d);
       setVideos(v);
     } catch (e) {
@@ -145,6 +148,50 @@ export default function Home() {
           </Pressable>
         ))}
       </ScrollView>
+
+      {/* Festival bundles */}
+      {bundles.length > 0 && (
+        <>
+          <SectionHeader title="🎁 Festival Bundles · Save up to 40%" />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+            testID="bundles-scroll"
+          >
+            {bundles.map((p) => (
+              <Pressable
+                key={p.id}
+                style={styles.bundleCard}
+                onPress={() => router.push(`/product/${p.id}`)}
+                testID={`bundle-${p.id}`}
+              >
+                <Image source={{ uri: p.images[0] }} style={styles.bundleImg} contentFit="cover" />
+                <LinearGradient
+                  colors={["rgba(51,20,0,0)", "rgba(51,20,0,0.85)"]}
+                  style={styles.bundleScrim}
+                />
+                {p.festival && (
+                  <View style={styles.festivalBadge}>
+                    <Text style={styles.festivalBadgeText}>{p.festival.toUpperCase()}</Text>
+                  </View>
+                )}
+                <View style={styles.bundleContent}>
+                  <Text style={styles.bundleName} numberOfLines={2}>{p.name}</Text>
+                  <Text style={styles.bundleItems} numberOfLines={1}>
+                    {p.bundle_items?.length || 0} items included
+                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 4 }}>
+                    <Text style={styles.bundlePrice}>₹{p.price}</Text>
+                    <Text style={styles.bundleMrp}>₹{p.mrp}</Text>
+                    <Text style={styles.bundleOff}>{p.discount_percent}% OFF</Text>
+                  </View>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      )}
 
       {/* Trending */}
       <SectionHeader title="🔥 Trending Now" onSeeAll={() => router.push("/(tabs)/shop")} />
@@ -311,4 +358,15 @@ const styles = StyleSheet.create({
   videoCat: { color: theme.color.brandPrimary, fontSize: 11, fontWeight: "700", marginTop: 8, letterSpacing: 0.5 },
   videoTitle: { fontSize: 13, color: theme.color.onSurface, fontWeight: "600", marginTop: 2 },
   footer: { textAlign: "center", color: theme.color.muted, fontSize: 12, marginTop: 16 },
+  bundleCard: { width: 280, height: 180, borderRadius: 16, overflow: "hidden", backgroundColor: theme.color.surfaceTertiary },
+  bundleImg: { ...StyleSheet.absoluteFillObject as any, width: "100%", height: "100%" },
+  bundleScrim: { ...StyleSheet.absoluteFillObject as any },
+  bundleContent: { position: "absolute", left: 16, right: 16, bottom: 16 },
+  bundleName: { color: "#fff", fontSize: 16, fontWeight: "700", marginBottom: 2 },
+  bundleItems: { color: "rgba(255,255,255,0.85)", fontSize: 11 },
+  bundlePrice: { color: theme.color.brandTertiary, fontSize: 20, fontWeight: "800" },
+  bundleMrp: { color: "rgba(255,255,255,0.7)", fontSize: 13, textDecorationLine: "line-through" },
+  bundleOff: { color: "#fff", fontSize: 11, fontWeight: "700", backgroundColor: theme.color.brandPrimary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  festivalBadge: { position: "absolute", top: 12, left: 12, backgroundColor: theme.color.brandSecondary, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  festivalBadgeText: { color: "#fff", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
 });

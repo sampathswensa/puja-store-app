@@ -1,10 +1,11 @@
+import { Linking } from "react-native";
 import { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { api } from "@/src/api";
+import { api, getToken } from "@/src/api";
 import { theme } from "@/src/theme";
 
 const STEPS = [
@@ -96,6 +97,33 @@ export default function OrderDetail() {
         <Pressable style={styles.shopMoreBtn} onPress={() => router.replace("/(tabs)")} testID="shop-more">
           <Text style={styles.shopMoreText}>Continue Shopping</Text>
         </Pressable>
+
+        <Pressable
+          style={styles.invoiceBtn}
+          onPress={async () => {
+            const info = await api.invoiceUrl(order.id);
+            const u = `${info.url}?token=${info.token}`;
+            try {
+              // Fetch as blob then open
+              const r = await fetch(info.url, { headers: { Authorization: `Bearer ${info.token}` } });
+              const blob = await r.blob();
+              const url = (typeof window !== "undefined" && window.URL && window.URL.createObjectURL)
+                ? window.URL.createObjectURL(blob)
+                : null;
+              if (url && typeof window !== "undefined") {
+                window.open(url, "_blank");
+              } else {
+                Linking.openURL(u);
+              }
+            } catch {
+              Linking.openURL(u);
+            }
+          }}
+          testID="invoice-download"
+        >
+          <Ionicons name="download" size={18} color={theme.color.brandSecondary} />
+          <Text style={styles.invoiceText}>Download GST Invoice (PDF)</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -135,4 +163,6 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: theme.color.divider, marginVertical: 8 },
   shopMoreBtn: { marginTop: 24, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: theme.color.brandPrimary, alignItems: "center" },
   shopMoreText: { color: theme.color.brandPrimary, fontWeight: "700" },
+  invoiceBtn: { marginTop: 10, padding: 14, borderRadius: 12, backgroundColor: theme.color.surfaceSecondary, borderWidth: 1, borderColor: theme.color.brandTertiary, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 },
+  invoiceText: { color: theme.color.brandSecondary, fontWeight: "700" },
 });

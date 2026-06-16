@@ -7,6 +7,7 @@ import {
   Pressable,
   ActivityIndicator,
   Dimensions,
+  TextInput,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -171,6 +172,9 @@ export default function ProductDetail() {
               </ScrollView>
             </>
           )}
+
+          <View style={styles.divider} />
+          <ReviewsSection productId={product.id} />
         </View>
       </ScrollView>
 
@@ -201,6 +205,76 @@ function Feature({ icon, text }: any) {
         <Ionicons name={icon} size={16} color={theme.color.brandPrimary} />
       </View>
       <Text style={styles.featText}>{text}</Text>
+    </View>
+  );
+}
+
+function ReviewsSection({ productId }: { productId: string }) {
+  const [list, setList] = useState<any[]>([]);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setList(await api.reviews(productId));
+  };
+  useEffect(() => { load(); }, [productId]);
+
+  const submit = async () => {
+    const t = await getToken();
+    if (!t) { setError("Please sign in to leave a review"); return; }
+    if (!comment.trim()) { setError("Add a comment"); return; }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await api.addReview(productId, { rating, comment: comment.trim() });
+      setComment("");
+      setRating(5);
+      load();
+    } catch (e: any) { setError(e.message); }
+    finally { setSubmitting(false); }
+  };
+
+  return (
+    <View testID="reviews-section">
+      <Text style={styles.sectionTitle}>Reviews ({list.length})</Text>
+      <View style={styles.reviewForm}>
+        <View style={{ flexDirection: "row", gap: 4, marginBottom: 8 }}>
+          {[1,2,3,4,5].map(n => (
+            <Pressable key={n} onPress={() => setRating(n)} testID={`review-star-${n}`}>
+              <Ionicons name={n <= rating ? "star" : "star-outline"} size={26} color={theme.color.brandTertiary} />
+            </Pressable>
+          ))}
+        </View>
+        <TextInput
+          value={comment}
+          onChangeText={setComment}
+          placeholder="Share your experience with this product..."
+          placeholderTextColor={theme.color.muted}
+          multiline
+          style={styles.reviewInput}
+          testID="review-comment-input"
+        />
+        {error && <Text style={{ color: theme.color.error, marginTop: 6, fontSize: 12 }}>{error}</Text>}
+        <Pressable style={styles.reviewSubmit} onPress={submit} disabled={submitting} testID="review-submit">
+          {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.reviewSubmitText}>Submit Review</Text>}
+        </Pressable>
+      </View>
+      {list.map(r => (
+        <View key={r.id} style={styles.reviewItem} testID={`review-${r.id}`}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ fontWeight: "700", color: theme.color.onSurface }}>{r.user_name}</Text>
+            <View style={{ flexDirection: "row", gap: 1 }}>
+              {[1,2,3,4,5].map(n => (
+                <Ionicons key={n} name={n <= r.rating ? "star" : "star-outline"} size={12} color={theme.color.brandTertiary} />
+              ))}
+            </View>
+          </View>
+          <Text style={{ color: theme.color.onSurfaceSecondary, marginTop: 4, fontSize: 13 }}>{r.comment}</Text>
+          <Text style={{ color: theme.color.muted, fontSize: 10, marginTop: 4 }}>{new Date(r.created_at).toLocaleDateString()}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -240,4 +314,9 @@ const styles = StyleSheet.create({
   cartBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
   toast: { position: "absolute", left: 24, right: 24, backgroundColor: theme.color.brandSecondary, padding: 14, borderRadius: 12, alignItems: "center" },
   toastText: { color: "#fff", fontWeight: "600" },
+  reviewForm: { padding: 14, backgroundColor: theme.color.surfaceSecondary, borderRadius: 14, borderWidth: 1, borderColor: theme.color.border, marginBottom: 16 },
+  reviewInput: { borderWidth: 1, borderColor: theme.color.border, borderRadius: 10, padding: 12, fontSize: 13, color: theme.color.onSurface, backgroundColor: theme.color.surface, minHeight: 70 },
+  reviewSubmit: { backgroundColor: theme.color.brandPrimary, padding: 12, borderRadius: 10, alignItems: "center", marginTop: 10 },
+  reviewSubmitText: { color: "#fff", fontWeight: "700" },
+  reviewItem: { padding: 12, backgroundColor: theme.color.surfaceSecondary, borderRadius: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.color.border },
 });
