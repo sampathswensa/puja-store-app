@@ -1,0 +1,158 @@
+{
+  "app_name": "Divine Puja Store",
+  "personality": "1 iOS-Native Clean with 3 Editorial Mobile typography",
+  "personality_one_liner": "A premium, devotional e-commerce experience blending highly readable iOS-native shopping flows with editorial-style spiritual warmth.",
+  "color": {
+    "surface": "#FFFFFF",
+    "onSurface": "#2A1610",
+    "surfaceSecondary": "#FFF9F2",
+    "onSurfaceSecondary": "#3D241C",
+    "surfaceTertiary": "#F5EBE1",
+    "onSurfaceTertiary": "#4A2F25",
+    "surfaceInverse": "#331400",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#FF9933",
+    "brandPrimary": "#FF9933",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#800000",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#FFD700",
+    "onBrandTertiary": "#5C4A00",
+    "success": "#2D6A4F",
+    "onSuccess": "#FFFFFF",
+    "warning": "#E07A5F",
+    "onWarning": "#FFFFFF",
+    "error": "#9B2226",
+    "onError": "#FFFFFF",
+    "info": "#457B9D",
+    "onInfo": "#FFFFFF",
+    "border": "#EBE0D5",
+    "borderStrong": "#D6C2AC",
+    "divider": "#F0E6DD"
+  },
+  "typography": {
+    "displayFontFamily": "Playfair Display",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous vertical breathing room for spiritual quotes, standard 16pt iOS margins for ecommerce grids.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "1",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Sticky headers over scrolling content (like home feed or product details).",
+      "Bottom tab bar.",
+      "Featured spiritual quote cards over photo backgrounds."
+    ],
+    "dont's": [
+      "Standard product list cards.",
+      "Form inputs."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-blur",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "A welcoming spiritual storefront combining daily devotionals with shoppable categories.",
+      "states": {
+        "loading": "Centered Saffron spinner",
+        "empty": "N/A",
+        "error": "Failed to load feed. Retry button."
+      },
+      "layout": "Top greeting/intention (Serif font). Hero banner (daily God quote) with full-bleed image and vertical gradient scrim. Below: Horizontal scroll for 'Shop by Category' (circular icons). Below: 'Trending Puja Items' 2-col product grid. Below: Daily Devotional Video card."
+    },
+    {
+      "name": "Shop",
+      "purpose": "Category browsing and filtering for all spiritual items.",
+      "states": {
+        "loading": "Skeleton grid",
+        "empty": "No products found in this category.",
+        "error": "Error loading products."
+      },
+      "layout": "Sticky header with Search and Filter chips (fabric, material, deity). Clean 2-column masonry or grid layout for product cards. Cards feature large images, Saffron 'Add' button."
+    },
+    {
+      "name": "ProductDetail",
+      "purpose": "Premium editorial view of a specific item, encouraging purchase.",
+      "states": {
+        "loading": "Image skeleton",
+        "empty": "N/A",
+        "error": "Failed to load product details."
+      },
+      "layout": "Edge-to-edge product photo gallery. Clean editorial typography for title and description. Sticky Saffron 'Add to Cart' button at the bottom (safe area aware)."
+    },
+    {
+      "name": "Cart",
+      "purpose": "Review items and proceed to checkout smoothly.",
+      "states": {
+        "loading": "Spinner",
+        "empty": "Illustration of an empty puja thali. 'Your cart is waiting for blessings.'",
+        "error": "Error updating cart."
+      },
+      "layout": "List of cart items with quantity controls. Order summary card. Fixed bottom container with 'Proceed to Checkout' button."
+    },
+    {
+      "name": "Profile",
+      "purpose": "Manage orders, addresses, and wishlist.",
+      "states": {
+        "loading": "Spinner",
+        "empty": "N/A",
+        "error": "Error loading profile."
+      },
+      "layout": "iOS native list style (surfaceSecondary rows on surface background) for Orders, Wishlist, Addresses, Settings."
+    }
+  ],
+  "images": {
+    "hero_quote_bg": {
+      "url": "https://images.unsplash.com/photo-1699764681875-dd04ce36b1c3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwxfHxtYXJpZ29sZCUyMGZsb3dlcnMlMjBpbmRpYXxlbnwwfHx8fDE3ODE2MDMyMjZ8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "A close up of a bunch of orange marigold flowers"
+    },
+    "empty_cart_illustration": {
+      "url": "https://images.unsplash.com/photo-1680491026542-a99730a0e235?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwyfHxoaW5kdSUyMHB1amElMjB0cmFkaXRpb25hbCUyMHRoYWxpfGVufDB8fHx8MTc4MTYwMzIxOXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Hindu puja traditional thali with flowers"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Design the Home screen with a 'Spiritual First, Commerce Second' approach. Use large, immersive image banners with gradient scrims for daily God quotes/mantras. Use Playfair Display for quotes to give it an editorial, premium feel.",
+    "Strictly follow the color palette: Saffron (#FF9933) for primary CTAs, Deep Maroon (#800000) for premium accents and elegant typography highlights, Gold (#FFD700) for subtle borders, and White/Cream (#FFF9F2) for surfaces.",
+    "NEVER use blue, indigo, or purple anywhere in the UI. Ensure fallback colors are warm deep browns (#331400) instead of black or dark gray.",
+    "Implement safe area handling and use sticky CTA containers at the bottom of the screen (e.g., 'Add to Cart' or 'Checkout' buttons) over scrolling content with a glass/blur effect behind them.",
+    "For product grids, use a 2-column layout (width: (screenWidth - 2*screenPadding - gap)/2) with 'space-between'. Make product cards feel premium, avoiding heavy drop shadows. Use Shadow Tier 1 or soft borders.",
+    "For the daily spiritual content (videos/quotes), use edge-to-edge cards with text positioned in the bottom 30% over a vertical gradient scrim (transparent to >=70% surfaceInverse) to ensure readability.",
+    "Add haptics on 'Add to Cart' and tab navigation."
+  ]
+}
